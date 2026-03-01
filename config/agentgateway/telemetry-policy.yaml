@@ -1,0 +1,26 @@
+# Telemetry Policy for agentgateway — REFERENCE ONLY
+# Active configuration is in deploy/manifests/gateway-api.yaml (AgentgatewayPolicy CRDs).
+#
+# Enables OpenTelemetry tracing and Prometheus metrics.
+# Every MCP tool call generates a trace span with:
+#   - Agent identity (from JWT claims)
+#   - Tool name and arguments
+#   - Authorization decision (allow/deny)
+#   - Backend server response time
+
+telemetry:
+  tracing:
+    provider: opentelemetry
+    endpoint: "otel-collector.observability.svc:4317"
+    serviceName: "agentgateway"
+    sampleRate: 1.0  # 100% for demo — reduce in production
+
+  metrics:
+    provider: prometheus
+    endpoint: "0.0.0.0:9090"
+    # Exposed metrics:
+    #   agentgateway_mcp_sessions_active     - Active session count
+    #   agentgateway_tool_calls_total        - Tool calls by role
+    #   agentgateway_auth_failures_total     - 401/403 errors
+    #   agentgateway_tool_blocked_total      - Blocked suspicious tools
+    #   agentgateway_session_duration_seconds - Session lifetime

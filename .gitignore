@@ -1,0 +1,22 @@
+# Video / recording artifacts
+videos/
+presentation/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Claude Code
+.claude/
+CLAUDE.md
+
+# Temporary files
+/tmp/
+*.tmp

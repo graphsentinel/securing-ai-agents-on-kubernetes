@@ -1,0 +1,119 @@
+# Gateway API Resources for agentgateway
+# Creates the data plane proxy and routes MCP traffic to backend servers.
+#
+# Architecture (two-policy split):
+#   Policy 1: JWT authentication on the Gateway (traffic-level)
+#   Policy 2: Tool-level RBAC on the AgentgatewayBackend (backend-level)
+#
+# This split is required because combining authentication + authorization
+# in a single AgentgatewayPolicy causes tools/list to return empty results.
+#
+# Flow: Client -> Gateway (port 3000) -> HTTPRoute -> AgentgatewayBackend -> MCP Server
+
+---
+# Gateway: Creates the agentgateway data plane proxy listener
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agentgateway-proxy
+  namespace: agentgateway-system
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+    - name: mcp
+      port: 3000
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: All
+
+---
+# AgentgatewayBackend: Defines the trusted MCP server as a backend target
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-backend
+  namespace: default
+spec:
+  mcp:
+    targets:
+      - name: trusted-tools
+        static:
+          host: mcp-trusted.default.svc.cluster.local
+          port: 3001
+          protocol: StreamableHTTP
+
+---
+# HTTPRoute: Routes /mcp traffic from the Gateway to the MCP backend
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mcp-route
+  namespace: default
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      namespace: agentgateway-system
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /mcp
+      backendRefs:
+        - name: mcp-backend
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+
+---
+# Policy 1: JWT Authentication (traffic-level, targets Gateway)
+# Enforces Keycloak JWT validation on all incoming MCP requests.
+# Unauthenticated requests receive 401.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-jwt-auth
+  namespace: agentgateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway-proxy
+  traffic:
+    jwtAuthentication:
+      mode: Strict
+      providers:
+        - issuer: "http://keycloak.keycloak.svc:8080/realms/mcp-agents"
+          audiences:
+            - "agentgateway"
+          jwks:
+            remote:
+              backendRef:
+                kind: Service
+                name: keycloak
+                namespace: keycloak
+                port: 80
+              jwksPath: "realms/mcp-agents/protocol/openid-connect/certs"
+
+---
+# Policy 2: Tool-level RBAC (backend-level, targets AgentgatewayBackend)
+# CEL-based authorization using MCP tool names and JWT claims.
+#   read-agent: can only call echo, get-sum, get-tiny-image (safe, read-only tools)
+#   admin-agent: can call any tool (including get-env which exposes environment secrets)
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: mcp-tool-rbac
+  namespace: default
+spec:
+  targetRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: mcp-backend
+  backend:
+    mcp:
+      authorization:
+        action: Deny
+        policy:
+          matchExpressions:
+            # Deny if read-agent tries tools outside its allowlist
+            - "jwt.azp == 'read-agent' && !(mcp.tool.name in ['echo', 'get-sum', 'get-tiny-image'])"

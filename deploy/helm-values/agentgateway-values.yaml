@@ -1,0 +1,4 @@
+# agentgateway Helm values
+# Deployed via: helm install agentgateway oci://ghcr.io/kgateway-dev/charts/agentgateway
+
+# Default values — override as needed for your environment

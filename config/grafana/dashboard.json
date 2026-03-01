@@ -1,0 +1,47 @@
+{
+  "dashboard": {
+    "title": "MCP Zero Trust Security",
+    "tags": ["mcp", "security", "agentgateway"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "title": "Active MCP Sessions",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+        "targets": [{ "expr": "agentgateway_mcp_sessions_active" }]
+      },
+      {
+        "title": "Tool Calls by Role",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+        "targets": [{ "expr": "sum by (role) (rate(agentgateway_tool_calls_total[5m]))" }]
+      },
+      {
+        "title": "Auth Failures (401/403)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+        "targets": [{ "expr": "agentgateway_auth_failures_total" }]
+      },
+      {
+        "title": "Tools Blocked (Poisoning)",
+        "type": "stat",
+        "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+        "targets": [{ "expr": "agentgateway_tool_blocked_total" }]
+      },
+      {
+        "title": "Session Duration",
+        "type": "histogram",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+        "targets": [{ "expr": "histogram_quantile(0.95, rate(agentgateway_session_duration_seconds_bucket[5m]))" }]
+      },
+      {
+        "title": "Token TTL Remaining",
+        "type": "gauge",
+        "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+        "targets": [{ "expr": "keycloak_token_ttl_remaining" }]
+      }
+    ],
+    "schemaVersion": 39,
+    "version": 1
+  }
+}

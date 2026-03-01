@@ -1,0 +1,45 @@
+{
+  "realm": "mcp-agents",
+  "enabled": true,
+  "sslRequired": "none",
+  "roles": {
+    "realm": [
+      { "name": "read-agent", "description": "Read-only access to MCP tools" },
+      { "name": "admin-agent", "description": "Full access to all MCP tools" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "read-agent",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "read-agent-secret",
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["openid"],
+      "attributes": {
+        "access.token.lifespan": "300"
+      }
+    },
+    {
+      "clientId": "admin-agent",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "admin-agent-secret",
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["openid"],
+      "attributes": {
+        "access.token.lifespan": "300"
+      }
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "read-agent",
+      "roles": ["read-agent"]
+    },
+    {
+      "client": "admin-agent",
+      "roles": ["admin-agent"]
+    }
+  ]
+}

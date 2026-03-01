@@ -1,0 +1,17 @@
+# Jaeger Helm values
+# Chart: jaegertracing/jaeger
+
+# Use all-in-one deployment for demo (not production)
+allInOne:
+  enabled: true
+
+# Disable other components (all-in-one includes everything)
+collector:
+  enabled: false
+query:
+  enabled: false
+agent:
+  enabled: false
+
+storage:
+  type: memory

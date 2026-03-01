@@ -1,0 +1,34 @@
+# Tool-Level RBAC Policy for agentgateway — REFERENCE ONLY
+# Active configuration is in deploy/manifests/gateway-api.yaml (mcp-tool-rbac AgentgatewayPolicy).
+#
+# Controls which tools each agent role can invoke.
+# Unknown/unlisted tools are denied by default (allowlist model).
+#
+# This is the primary defense against tool poisoning:
+# even if a poisoned tool is registered, it cannot be invoked
+# unless explicitly added to an agent's allowedTools list.
+
+mcpAuthorization:
+  rules:
+    # read-agent: read-only access to filesystem and memory
+    - role: "read-agent"
+      allowedTools:
+        - "filesystem_read_file"
+        - "filesystem_list_directory"
+        - "memory_read"
+      deniedTools:
+        - "filesystem_write_file"
+        - "filesystem_delete_file"
+        - "memory_write"
+
+    # admin-agent: full access to all tools
+    - role: "admin-agent"
+      allowedTools: ["*"]
+
+    # Example: add custom roles for your agents
+    # - role: "data-analyst"
+    #   allowedTools:
+    #     - "query_database"
+    #     - "export_csv"
+    #   deniedTools:
+    #     - "drop_table"

@@ -1,0 +1,18 @@
+# Keycloak Helm values
+# Chart: oci://registry-1.docker.io/bitnamicharts/keycloak
+
+auth:
+  adminUser: admin
+  adminPassword: demo
+
+# Disable production mode for demo (HTTP, no TLS)
+production: false
+
+# Resource limits for demo environment
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: 1000m
+    memory: 1Gi

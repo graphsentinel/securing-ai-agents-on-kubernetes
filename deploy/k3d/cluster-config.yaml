@@ -1,0 +1,22 @@
+# k3d cluster configuration for MCP Zero Trust demo
+# Creates a lightweight k3s cluster with 2 agent nodes
+# Traefik is disabled because kgateway manages ingress
+
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: mcp-zero-trust
+servers: 1
+agents: 2
+registries:
+  use:
+    - k3d-mcp-registry:5111
+options:
+  k3s:
+    extraArgs:
+      - arg: "--disable=traefik"
+        nodeFilters:
+          - server:0
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

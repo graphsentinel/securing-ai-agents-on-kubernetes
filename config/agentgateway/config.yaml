@@ -1,0 +1,45 @@
+# agentgateway configuration — REFERENCE ONLY
+# Active configuration is in deploy/manifests/gateway-api.yaml (AgentgatewayPolicy CRDs).
+# This file is stored as a ConfigMap for documentation/audit purposes.
+# Listeners, routes, and backend MCP servers
+binds:
+  - port: 3000
+    listeners:
+      - routes:
+          - policies:
+              jwt:
+                issuer: "http://keycloak.keycloak.svc:8080/realms/mcp-agents"
+                audiences: ["agentgateway"]
+                jwksUrl: "http://keycloak.keycloak.svc:8080/realms/mcp-agents/protocol/openid-connect/certs"
+              cors:
+                allowOrigins: ["*"]
+                allowHeaders:
+                  - mcp-protocol-version
+                  - content-type
+                  - authorization
+              mcpAuthorization:
+                rules:
+                  - role: "read-agent"
+                    allowedTools:
+                      - "filesystem_read_file"
+                      - "filesystem_list_directory"
+                      - "memory_read"
+                    deniedTools:
+                      - "filesystem_write_file"
+                      - "filesystem_delete_file"
+                  - role: "admin-agent"
+                    allowedTools: ["*"]
+              telemetry:
+                tracing:
+                  provider: opentelemetry
+                  endpoint: "otel-collector.observability.svc:4317"
+                  serviceName: "agentgateway"
+                  sampleRate: 1.0
+                metrics:
+                  provider: prometheus
+                  endpoint: "0.0.0.0:9090"
+            backends:
+              - mcp:
+                  targets:
+                    - name: trusted-tools
+                      host: mcp-trusted.default.svc:3001

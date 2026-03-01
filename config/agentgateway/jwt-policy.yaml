@@ -1,0 +1,22 @@
+# JWT Authentication Policy for agentgateway — REFERENCE ONLY
+# Active configuration is in deploy/manifests/gateway-api.yaml (mcp-jwt-auth AgentgatewayPolicy).
+#
+# This policy validates JWT tokens issued by Keycloak before
+# allowing access to MCP servers.
+#
+# Token requirements:
+#   - Issuer: Keycloak mcp-agents realm
+#   - Audience: agentgateway
+#   - Valid signature via JWKS endpoint
+#   - TTL: 300 seconds (5 minutes)
+
+jwt:
+  issuer: "http://keycloak.keycloak.svc:8080/realms/mcp-agents"
+  audiences: ["agentgateway"]
+  jwksUrl: "http://keycloak.keycloak.svc:8080/realms/mcp-agents/protocol/openid-connect/certs"
+
+# To use an external OIDC provider (Auth0, Okta, etc.):
+# jwt:
+#   issuer: "https://your-provider.com/"
+#   audiences: ["agentgateway"]
+#   jwksUrl: "https://your-provider.com/.well-known/jwks.json"
